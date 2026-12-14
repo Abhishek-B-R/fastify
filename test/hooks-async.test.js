@@ -1096,3 +1096,29 @@ test('Register an hook (onRequestAbort) as route option should fail if mixing as
     t.assert.strictEqual(e.message, 'Async function has too many arguments. Async hooks should not use the \'done\' argument.')
   }
 })
+
+describe('Register a single hook function as route option should fail if mixing async and callback style', () => {
+  const hooks = {
+    onRequest: async (request, reply, done) => {},
+    preParsing: async (request, reply, payload, done) => {},
+    preValidation: async (request, reply, done) => {},
+    preHandler: async (request, reply, done) => {},
+    preSerialization: async (request, reply, payload, done) => {},
+    onSend: async (request, reply, payload, done) => {},
+    onResponse: async (request, reply, done) => {},
+    onError: async (request, reply, error, done) => {},
+    onTimeout: async (request, reply, done) => {},
+    onRequestAbort: async (request, done) => {}
+  }
+
+  for (const [hook, fn] of Object.entries(hooks)) {
+    test(hook, t => {
+      const fastify = Fastify()
+
+      t.assert.throws(
+        () => fastify.post('/', { [hook]: fn }, async () => ({ hello: 'world' })),
+        { code: 'FST_ERR_HOOK_INVALID_ASYNC_HANDLER' }
+      )
+    })
+  }
+})
